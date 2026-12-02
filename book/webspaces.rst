@@ -49,7 +49,7 @@ following paragraphs.
             <excluded-template>overview</excluded-template>
         </excluded-templates>
 
-        <webspace-settings-form>website_settings</webspace-settings-form>
+        <settings-form>website_settings</settings-form>
 
         <navigation>
             <contexts>
@@ -185,12 +185,12 @@ described in :doc:`templates`) should be excluded in the template dropdown of
 the page form. The entire node is optional, since especially if you only have
 a single webspace this setting does not make a lot of sense.
 
-Webspace settings form (optional)
----------------------------------
+Settings form (optional)
+------------------------
 
-Available since Sulu 3.1. The ``webspace-settings-form`` node adds a "Settings" tab to the webspace in the
-administration interface, for data which is not part of a page, e.g. the receiver of a contact form or links to social
-media. It contains the key of a form in the ``config/forms`` directory of your project (see :doc:`extend-admin`):
+Available since Sulu 3.1. The ``settings-form`` node adds a "Settings" tab to the webspace in the administration
+interface, for data which is not part of a page, e.g. the receiver of a contact form or links to social media. It
+contains the key of a form in the ``config/forms`` directory of your project (see :doc:`extend-admin`):
 
 .. code-block:: xml
 
@@ -224,8 +224,8 @@ Its admin API routes have to be imported in ``config/routes/sulu_admin.yaml``:
         resource: "@SuluWebspaceBundle/config/routing_admin_api.yaml"
         prefix: /admin/api
 
-The settings are stored in the ``we_webspace_settings`` and ``we_webspace_setting_contents`` tables, which are created
-by the migration of the bundle:
+The settings are stored in the ``we_webspace_settings`` and ``we_webspace_settings_contents`` tables, which are
+created by the migration of the bundle:
 
 .. code-block:: bash
 
