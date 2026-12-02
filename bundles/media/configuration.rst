@@ -70,7 +70,7 @@ the PHP worker holding it was killed, is freed automatically after one minute.
 Content locales
 ---------------
 
-Available since Sulu 3.1. Media files have a "Media language" field, which
+Available since Sulu 3.1. Media files have a "Content languages" field, which
 records the locales the file itself is in, independent of the locale of the page
 it is used on (e.g. a French datasheet placed on a German page). The field is
 optional, accepts multiple values and is kept when a new version of the file is
