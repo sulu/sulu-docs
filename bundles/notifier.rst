@@ -63,7 +63,7 @@ the default locale of the application (``framework.default_locale``).
 .. note::
 
     How a notification is rendered is up to the transport. Slack shows the subject and the content, but many chat
-    transports, e.g. Discord, Telegram or Microsoft Teams, send only the subject. `Build your own notification`_ to
+    transports, e.g. Discord, Telegram or Microsoft Teams, send only the subject. `Render per channel`_ to
     send more to them.
 
 Customize the message
@@ -84,12 +84,76 @@ project, e.g. ``translations/admin.en.json``:
 
 The description translation is shared with the activity log in the administration interface.
 
-Build your own notification
-^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Render per channel
+^^^^^^^^^^^^^^^^^^
 
-To change the content or the layout of the message, create a service that implements the
-`EventNotificationFactoryInterface`_. The first factory that supports an event creates the notification.
-With autoconfiguration the service is registered automatically and runs before the factories of Sulu.
+To change the layout of one channel, create a service that implements the `NotificationRendererInterface`_. Sulu
+collects the content of the event in a ``NotificationData`` and the renderer turns it into the notification of one
+channel. With autoconfiguration the service is registered automatically and runs before the plain text renderer of
+Sulu. For each channel of an event the first renderer that supports the data and the channel is used, so the message
+of every channel can look different.
+
+The ``NotificationData`` contains the translated ``subject`` and ``description``, the ``link`` to the resource in the
+administration interface and the ``eventType``, ``resourceKey``, ``resourceId``, ``resourceTitle``,
+``resourceLocale``, ``user`` and ``context`` of the event. Nothing in it is escaped.
+
+The renderer returns a ``Notification`` of Symfony for the given channel only. The ``ChatNotification`` of Sulu wraps
+a finished ``ChatMessage``, for example with `Slack blocks`_:
+
+.. code-block:: php
+
+    <?php
+
+    namespace App\Notifier;
+
+    use Sulu\Notifier\Application\Notification\ChatNotification;
+    use Sulu\Notifier\Application\Notification\NotificationData;
+    use Sulu\Notifier\Application\Renderer\NotificationRendererInterface;
+    use Symfony\Component\Notifier\Bridge\Slack\Block\SlackActionsBlock;
+    use Symfony\Component\Notifier\Bridge\Slack\Block\SlackHeaderBlock;
+    use Symfony\Component\Notifier\Bridge\Slack\SlackOptions;
+    use Symfony\Component\Notifier\Message\ChatMessage;
+    use Symfony\Component\Notifier\Notification\Notification;
+
+    class SlackWorkflowRenderer implements NotificationRendererInterface
+    {
+        public function supports(NotificationData $data, string $channel): bool
+        {
+            return 'chat/slack' === $channel
+                && \str_starts_with($data->eventType ?? '', 'workflow_transition.');
+        }
+
+        public function render(NotificationData $data, string $channel): Notification
+        {
+            $options = (new SlackOptions())
+                ->block(new SlackHeaderBlock($this->escape($data->subject)));
+
+            if (null !== $data->link) {
+                $options->block((new SlackActionsBlock())->button('Open in admin', $data->link));
+            }
+
+            return new ChatNotification(new ChatMessage($this->escape($data->subject), $options), [$channel]);
+        }
+
+        private function escape(string $value): string
+        {
+            return \str_replace(['&', '<', '>'], ['&amp;', '&lt;', '&gt;'], $value);
+        }
+    }
+
+.. note::
+
+    The data is not escaped, because only the renderer knows the markup of its channel. Escape ``&``, ``<`` and ``>``
+    for Slack, so that the title of a resource cannot add mentions or links to the message. The renderer of Sulu that
+    is used for all other events escapes them for every channel that starts with ``chat``.
+
+Take over the whole notification
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+To take over the whole notification of an event, for example for an event that is not a ``DomainEvent``, create a
+service that implements the `EventNotificationFactoryInterface`_. The first factory that supports an event creates the
+notification, one for all channels of the event. With autoconfiguration the service is registered automatically and
+runs before the data factories and renderers of Sulu.
 
 The factory returns a ``Notification`` of Symfony:
 
@@ -163,7 +227,7 @@ more details.
     The notifications of Sulu escape ``&``, ``<`` and ``>`` in values like the title of a resource, so that they cannot
     add mentions or links to a Slack message. Do the same in your own notification when it uses Slack markup.
 
-The deep link to a resource can be generated with the
+A renderer finds the deep link to a resource in ``$data->link``. A factory can generate it with the
 ``Sulu\Bundle\AdminBundle\Admin\View\ResourceViewUrlGeneratorInterface`` service, which only exists in
 the admin context:
 
@@ -182,5 +246,6 @@ the admin context:
 
 .. _Symfony Notifier: https://symfony.com/doc/current/notifier.html
 .. _Slack blocks: https://api.slack.com/block-kit
+.. _NotificationRendererInterface: https://github.com/sulu/sulu/blob/3.1/packages/notifier/src/Application/Renderer/NotificationRendererInterface.php
 .. _EventNotificationFactoryInterface: https://github.com/sulu/sulu/blob/3.1/packages/notifier/src/Application/Factory/EventNotificationFactoryInterface.php
 .. _Symfony documentation: https://symfony.com/doc/current/notifier.html#customize-notification-messages
