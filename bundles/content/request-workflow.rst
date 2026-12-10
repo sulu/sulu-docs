@@ -101,7 +101,10 @@ this template publishes directly:
 Flow
 ----
 
-#. An editor chooses **Save and request for publish**. This creates a request and starts the automated checks.
+#. An editor chooses **Save and request for publish**. If the pre-validators pass, this creates a request in the place
+   ``created``. The content stays editable. The editor fills in the request form and sends it. This opens the request,
+   locks the content and starts the automated checks. Choosing the entry again replaces a ``created`` request, and
+   publishing the content deletes it.
 #. A user with the ``review`` permission approves the request or rejects it with a comment. Nobody can review their own
    request.
 #. The request is approved when ``required_user_approvals`` users approved it and every ``required`` validator passed.
@@ -144,8 +147,9 @@ Content with an open request cannot be changed. A write answers ``409`` with the
 Checks
 ------
 
-A *pre-validator* runs synchronously inside the transitions ``request_for_review``, ``request_for_review_draft`` and
-``publish``. A failed one blocks the transition. The response is ``422`` with code ``1108`` and the results in
+A *pre-validator* runs synchronously when the request is created, and again inside the transitions
+``request_for_review``, ``request_for_review_draft`` and ``publish``. A failed one blocks the step. The response is
+``422`` with code ``1108`` and the results in
 ``preValidationResults``, and nothing is written. Sulu provides two pre-validators. Both need a non-empty ``fields``
 list and require each listed text field to be non-empty.
 
@@ -159,7 +163,7 @@ list and require each listed text field to be non-empty.
     * - ``excerpt_required``
       - ``title``, ``more``, ``description`` of the excerpt data
 
-A *validator* runs when the request was created. It never counts as a user approval. A ``required`` validator holds the
+A *validator* runs when the request was submitted. It never counts as a user approval. A ``required`` validator holds the
 request back until it passes, any other one is informational. A user with the ``edit`` permission can run a check
 again from the review overlay.
 
@@ -213,8 +217,9 @@ request ends. The core does not need to know about it.
 Request Form
 ~~~~~~~~~~~~
 
-**Save and request for publish** opens an overlay with the form ``workflow_transition_request_details`` before it saves.
-The form has one field, ``message``, a text area for the reviewer. The review overlay shows the message to the reviewer.
+**Save and request for publish** creates the request and then opens an overlay with the form
+``workflow_transition_request_details``. The form has one field, ``message``, a text area for the reviewer. The review
+overlay shows the message to the reviewer.
 The overlay only opens when the form has at least one field.
 
 Add fields by extending the form. Create a form with the same key, as described in
@@ -235,13 +240,18 @@ Add fields by extending the form. Create a form with the same key, as described 
         </properties>
     </form>
 
-The admin sends the form data in the body of the save, under the key ``workflowTransitionRequestData``. The page,
-article and snippet controllers remove the key from the content data and pass it on. The request stores it as JSON in
-the new nullable column ``data`` of ``ct_workflow_transition_requests``. Run ``bin/console doctrine:migrations:migrate``
-after the update. The API returns the stored values as ``data``.
+The admin sends the form data as the body of ``POST /admin/api/workflow-transition-requests/{id}?action=submit``. The
+request stores it as JSON in the new nullable column ``data`` of ``ct_workflow_transition_requests``. Run
+``bin/console doctrine:migrations:migrate`` after the update. The API returns the stored values as ``data``.
 
 Reading the Data
 ~~~~~~~~~~~~~~~~
+
+The event ``WorkflowTransitionRequestSubmittingEvent`` is dispatched before a created request takes the data of the form
+and opens. The core reads nothing from the data, so a listener of a bundle that extends the form checks its own keys
+here. A listener refuses the data by throwing ``InvalidWorkflowTransitionRequestDataException``. The request stays
+``created`` then, so the requester can correct the form and send it again. The event offers ``getResourceKey()``,
+``getResourceId()``, ``getLocale()`` and ``getData()``.
 
 Two events tell that a request ended:
 
@@ -293,10 +303,6 @@ action, because the content is published now:
 
 Use the cancelled event to undo what the bundle set up for the request.
 
-.. warning::
-
-    ``ContentWorkflowInterface::apply()`` has a fourth argument, ``array $workflowTransitionRequestData = []``.
-    Classes that implement the interface have to add it. Callers can leave it out. See ``UPGRADE-3.x.md`` of Sulu.
 
 Footer Actions
 ~~~~~~~~~~~~~~
@@ -458,10 +464,10 @@ condition and the rule that hides the entry while a request is open.
 Saving and Creating an Item
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The toolbar action ``sulu_admin.save_and_create`` saves the form as a draft. Then it creates an item of another
-resource, with the values of a dialog form and the id and the locale of the saved content. Use it to schedule something
-for the content, for example a publish at a date. It needs no admin JavaScript of your own. Build it with the class
-``SaveAndCreateToolbarAction``:
+The toolbar action ``sulu_admin.save_and_create`` saves the form as a draft, unless it is told not to. Then it creates an
+item of another resource, with the values of a dialog form and the id and the locale of the saved content. Use it to
+schedule something for the content, for example a publish at a date. It needs no admin JavaScript of your own. Build it
+with the class ``SaveAndCreateToolbarAction``:
 
 .. code-block:: php
 
@@ -502,8 +508,15 @@ for the content, for example a publish at a date. It needs no admin JavaScript o
         inside the dropdown.
     * - ``permission``
       - ``edit`` or ``live``, see the section above.
+    * - ``save``
+      - ``true`` by default. With ``false`` the form is not saved and the entry is enabled like the publish action of the
+        form: only for saved content without unsaved changes.
+    * - ``publishDateField``
+      - Name of a field of the dialog form. When its date is not in the future, the action publishes the content at once
+        instead of creating the item. The publish runs the pre-validators of the workflow.
 
-The entry saves the form first, so a content that is new gets its id before the item is created.
+By default the entry saves the form first, so a content that is new gets its id before the item is created. If the
+creation fails, the form stays as it is. A refusal by the pre-validators shows their results in the overlay of the form.
 
 Checking the Publish Permission for a User
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
