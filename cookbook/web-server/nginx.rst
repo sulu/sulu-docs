@@ -6,6 +6,10 @@ The Nginx configuration could look something like.
 The example shows a common production ready Nginx VHost using HTTPS via Letsencrypt.
 It also forces all future requests to HTTPS via `Strict-Transport-Security` header.
 
+Create the file ``/etc/nginx/sites-available/example.org`` and enable it with
+``ln -s /etc/nginx/sites-available/example.org /etc/nginx/sites-enabled/``.
+On systems without ``sites-available`` (e.g. RHEL) use ``/etc/nginx/conf.d/example.org.conf``.
+
 .. code-block:: nginx
 
   server {
@@ -72,9 +76,11 @@ Default Server
 Nginx uses the first ``server`` block listening on a port as fallback for
 unknown hosts. The default site of many nginx installations listens on port
 ``80`` only, so on port ``443`` a request with a foreign ``Host`` header can
-reach your application. Sulu uses the host to generate absolute URLs, e.g. in
+reach your application. Symfony uses the host to generate absolute URLs, e.g. in
 password reset emails, so this can be abused for host header poisoning.
-Add a catch-all server, which rejects requests for unknown hosts:
+Add a catch-all server, which rejects requests for unknown hosts.
+Put it into ``/etc/nginx/sites-available/default``, the file nginx already ships,
+because two ``default_server`` for the same port make nginx fail with ``duplicate default server``:
 
 .. code-block:: nginx
 
@@ -91,6 +97,12 @@ Add a catch-all server, which rejects requests for unknown hosts:
 
       return 444;
   }
+
+Check the configuration and reload nginx afterwards:
+
+.. code-block:: bash
+
+    nginx -t && systemctl reload nginx
 
 Gzip
 ----

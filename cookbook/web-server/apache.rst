@@ -42,6 +42,10 @@ The example shows a common production ready virtual host using HTTPS via Letsenc
 (requires ``mod_ssl``). It redirects all requests from HTTP to HTTPS and also forces
 all future requests to HTTPS via the `Strict-Transport-Security` header.
 
+Create the file ``/etc/apache2/sites-available/example.org.conf`` and enable it with
+``a2ensite example.org``. On systems without ``sites-available`` (e.g. RHEL) use
+``/etc/httpd/conf.d/example.org.conf``.
+
 .. code-block:: apache
 
   <VirtualHost *:80>
@@ -138,6 +142,17 @@ all future requests to HTTPS via the `Strict-Transport-Security` header.
           </IfModule>
       </Directory>
   </VirtualHost>
+
+Check the configuration and reload Apache afterwards:
+
+.. code-block:: bash
+
+    apachectl configtest && systemctl reload apache2
+
+.. note::
+    ``StrictHostCheck`` only applies to the first virtual host of an address and port.
+    With multiple sites on one server enable it globally in ``/etc/apache2/apache2.conf``
+    or in the catch-all ``/etc/apache2/sites-available/000-default.conf``, which is loaded first.
 
 .. note::
     It is a good practice to create a virtual host for each of your Sulu projects.
