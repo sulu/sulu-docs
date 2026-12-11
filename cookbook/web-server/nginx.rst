@@ -66,6 +66,35 @@ It also forces all future requests to HTTPS via `Strict-Transport-Security` head
       }
   }
 
+Default Server
+--------------
+
+Nginx uses the first ``server`` block listening on a port as fallback for
+unknown hosts. The default site of many nginx installations listens on port
+``80`` only, so on port ``443`` a request with a foreign ``Host`` header can
+reach your application. Sulu uses the host to generate absolute URLs, e.g. in
+password reset emails, so this can be abused for host header poisoning.
+Add a catch-all server, which rejects requests for unknown hosts:
+
+.. code-block:: nginx
+
+  server {
+      listen 80 default_server;
+      listen [::]:80 default_server;
+      listen 443 ssl default_server;
+      listen [::]:443 ssl default_server;
+
+      server_name _;
+
+      # reject the TLS handshake for unknown hosts, requires nginx 1.19.4 or higher
+      ssl_reject_handshake on;
+
+      return 444;
+  }
+
+Gzip
+----
+
 In your ``/etc/nginx/nginx.conf`` we recommend to enable gzip:
 
 .. code-block:: nginx

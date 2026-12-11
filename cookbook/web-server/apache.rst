@@ -44,6 +44,11 @@ Let's add the Apache configuration file for the `example.org` domain.
   <VirtualHost *:80>
       DocumentRoot "/var/www/example.org/public"
       ServerName example.org
+
+      # answer requests with an unknown Host header with 421 instead of serving them
+      # (protects e.g. password reset links from host header poisoning), requires Apache 2.4.49 or higher
+      StrictHostCheck On
+
       <Directory "/var/www/example.org/public">
           Options Indexes FollowSymLinks
           AllowOverride All
