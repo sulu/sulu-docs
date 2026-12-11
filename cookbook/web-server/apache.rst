@@ -38,12 +38,39 @@ Virtual Host Configuration
 --------------------------
 
 Let's add the Apache configuration file for the `example.org` domain.
+The example shows a common production ready virtual host using HTTPS via Letsencrypt
+(requires ``mod_ssl``). It redirects all requests from HTTP to HTTPS and also forces
+all future requests to HTTPS via the `Strict-Transport-Security` header.
+
+Create the file ``/etc/apache2/sites-available/example.org.conf`` and enable it with
+``a2ensite example.org``. On systems without ``sites-available`` (e.g. RHEL) use
+``/etc/httpd/conf.d/example.org.conf``.
 
 .. code-block:: apache
 
   <VirtualHost *:80>
+      ServerName example.org
+
+      # answer requests with an unknown Host header with 421 instead of serving them
+      # (protects e.g. password reset links from host header poisoning), requires Apache 2.4.49 or higher
+      StrictHostCheck On
+
+      Redirect permanent / https://example.org/
+  </VirtualHost>
+
+  <VirtualHost *:443>
       DocumentRoot "/var/www/example.org/public"
       ServerName example.org
+
+      # see above, needs to be enabled for the https host too
+      StrictHostCheck On
+
+      # SSL
+      SSLEngine on
+      SSLCertificateFile /etc/letsencrypt/live/example.org/fullchain.pem # managed by Certbot
+      SSLCertificateKeyFile /etc/letsencrypt/live/example.org/privkey.pem # managed by Certbot
+      Include /etc/letsencrypt/options-ssl-apache.conf # managed by Certbot
+
       <Directory "/var/www/example.org/public">
           Options Indexes FollowSymLinks
           AllowOverride All
@@ -80,6 +107,8 @@ Let's add the Apache configuration file for the `example.org` domain.
               </filesMatch>
 
               # recommended security headers
+              # see: https://en.wikipedia.org/wiki/HTTP_Strict_Transport_Security
+              Header set Strict-Transport-Security "max-age=15552000; preload"
               Header set X-Content-Type-Options "nosniff"
               Header set X-Frame-Options "sameorigin"
               Header set X-XSS-Protection "1; mode=block"
@@ -113,6 +142,17 @@ Let's add the Apache configuration file for the `example.org` domain.
           </IfModule>
       </Directory>
   </VirtualHost>
+
+Check the configuration and reload Apache afterwards:
+
+.. code-block:: bash
+
+    apachectl configtest && systemctl reload apache2
+
+.. note::
+    ``StrictHostCheck`` only applies to the first virtual host of an address and port.
+    With multiple sites on one server enable it globally in ``/etc/apache2/apache2.conf``
+    or in the catch-all ``/etc/apache2/sites-available/000-default.conf``, which is loaded first.
 
 .. note::
     It is a good practice to create a virtual host for each of your Sulu projects.
