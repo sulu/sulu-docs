@@ -110,6 +110,30 @@ project, e.g. ``translations/admin.en.json``:
 
 The description translation is shared with the activity log in the administration interface.
 
+Change the email template
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The html of the email is the Twig template ``@SuluNotifier/email/notification.html.twig``. It needs the
+``TwigBundle``. To change it, create the same file in the ``templates`` folder of the project:
+
+.. code-block:: text
+
+    templates/bundles/SuluNotifierBundle/email/notification.html.twig
+
+The template has the blocks ``heading``, ``content`` and ``button``. Extend the original to change only one of them:
+
+.. code-block:: html+twig
+
+    {% extends '@!SuluNotifier/email/notification.html.twig' %}
+
+    {% block heading %}
+        <h1 style="color: #cc0000">{{ subject }}</h1>
+    {% endblock %}
+
+The template gets the variables ``subject``, ``description``, ``link`` (``null`` unless it is an ``http(s)`` url),
+``buttonLabel`` and ``data``, which is the ``NotificationData``. Twig escapes the values. The plain text part of the
+email is not part of the template.
+
 Render per channel
 ^^^^^^^^^^^^^^^^^^
 
