@@ -58,9 +58,10 @@ recipient gets its own email. The sender comes from the configuration of the mai
 
     # config/packages/sulu_notifier.yaml
     sulu_notifier:
-        email:
-            recipients:
-                - team@example.org
+        mailer:
+            envelope:
+                recipients:
+                    - team@example.org
         channels:
             'email':
                 - Sulu\Page\Domain\Event\PageModifiedEvent
