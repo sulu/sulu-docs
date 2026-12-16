@@ -1,14 +1,15 @@
 NotifierBundle
 ==============
 
-The ``SuluNotifierBundle`` sends a chat notification when a configured event is dispatched, for example
-when a page is modified or a workflow transition is applied. It builds on the `Symfony Notifier`_, so
+The ``SuluNotifierBundle`` sends a notification to chat or by email when a configured event is dispatched,
+for example when a page is modified or a workflow transition is applied. It builds on the `Symfony Notifier`_, so
 every Symfony chat transport can be used. Available since Sulu 3.1.
 
 Installation
 ------------
 
-The bundle is optional and requires ``symfony/notifier`` and at least one chat transport:
+The bundle is optional and requires ``symfony/notifier`` and at least one transport. The examples use Slack. Install
+``symfony/mailer`` as well to send emails:
 
 .. code-block:: bash
 
@@ -47,6 +48,25 @@ Then map each channel to the events that should be sent to it. A channel is ``ch
 
 Only events whose class is listed are sent, a subclass of a listed event has to be listed itself.
 
+Email
+^^^^^
+
+The channel ``email`` sends the notification by email. Symfony needs an address for it, so list the recipients. Every
+recipient gets its own email. The sender comes from the configuration of the mailer:
+
+.. code-block:: yaml
+
+    # config/packages/sulu_notifier.yaml
+    sulu_notifier:
+        email:
+            recipients:
+                - team@example.org
+        channels:
+            'email':
+                - Sulu\Page\Domain\Event\PageModifiedEvent
+
+Without a recipient, the email channel sends nothing and Sulu logs an error.
+
 Message format
 --------------
 
@@ -60,11 +80,17 @@ For every event that extends the ``DomainEvent`` of the :doc:`activity`, the not
 Other events fall back to a notification that contains only the class name of the event. The texts are translated into
 the default locale of the application (``framework.default_locale``).
 
+Sulu renders the notification for each channel:
+
+- ``chat/slack``: the subject as a heading, the content as text and a button "Open" that links to the resource. The
+  button is left out when there is no link. This needs ``symfony/slack-notifier``.
+- ``email``: the subject as a heading, the content and the same button, as html with a plain text part.
+- every other channel: the subject and the content as plain text, with the link appended.
+
 .. note::
 
-    How a notification is rendered is up to the transport. Slack shows the subject and the content, but many chat
-    transports, e.g. Discord, Telegram or Microsoft Teams, send only the subject. `Render per channel`_ to
-    send more to them.
+    How a plain text notification is shown is up to the transport. Many chat transports, e.g. Discord, Telegram or
+    Microsoft Teams, send only the subject. `Render per channel`_ to send more to them.
 
 Customize the message
 ---------------------
@@ -89,15 +115,15 @@ Render per channel
 
 To change the layout of one channel, create a service that implements the `NotificationRendererInterface`_. Sulu
 collects the content of the event in a ``NotificationData`` and the renderer turns it into the notification of one
-channel. With autoconfiguration the service is registered automatically and runs before the plain text renderer of
-Sulu. For each channel of an event the first renderer that supports the data and the channel is used, so the message
+channel. With autoconfiguration the service is registered automatically and runs before the renderers of Sulu for
+Slack, email and plain text. For each channel of an event the first renderer that supports the data and the channel is used, so the message
 of every channel can look different.
 
 The ``NotificationData`` contains the translated ``subject`` and ``description``, the ``link`` to the resource in the
 administration interface and the ``eventType``, ``resourceKey``, ``resourceId``, ``resourceTitle``,
 ``resourceLocale``, ``user`` and ``context`` of the event. Nothing in it is escaped.
 
-The renderer returns a ``Notification`` of Symfony for the given channel only. The ``ChatNotification`` of Sulu wraps
+The renderer returns a ``Notification`` of Symfony. Sulu sets the channel on it, so the renderer does not have to. The ``ChatNotification`` of Sulu wraps
 a finished ``ChatMessage``, for example with `Slack blocks`_:
 
 .. code-block:: php
