@@ -51,6 +51,9 @@ Create the file ``/etc/apache2/sites-available/example.org.conf`` and enable it 
   <VirtualHost *:80>
       ServerName example.org
 
+      # answer requests with an unknown Host header with 400 instead of redirecting them
+      StrictHostCheck On
+
       Redirect permanent / https://example.org/
   </VirtualHost>
 
