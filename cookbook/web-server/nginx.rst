@@ -79,8 +79,9 @@ unknown hosts. The default site of many nginx installations listens on port
 reach your application. Symfony uses the host to generate absolute URLs, e.g. in
 password reset emails, so this can be abused for host header poisoning.
 Add a catch-all server, which rejects requests for unknown hosts.
-Put it into ``/etc/nginx/sites-available/default``, the file nginx already ships,
-because two ``default_server`` for the same port make nginx fail with ``duplicate default server``:
+Replace the content of ``/etc/nginx/sites-available/default``, the file nginx already ships,
+with it, because that file already holds a ``default_server`` block and two of them for the
+same port make nginx fail with ``duplicate default server``:
 
 .. code-block:: nginx
 
