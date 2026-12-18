@@ -65,6 +65,9 @@ Create the file ``/etc/apache2/sites-available/example.org.conf`` and enable it 
       # (protects e.g. password reset links from host header poisoning), requires Apache 2.4.49 or higher
       StrictHostCheck On
 
+      # hosts Symfony accepts as one regular expression, see "Trusted Hosts" below (requires mod_env)
+      SetEnv TRUSTED_HOSTS "^example\.org$"
+
       SSLEngine on
       # managed by Certbot
       SSLCertificateFile /etc/letsencrypt/live/example.org/fullchain.pem
@@ -157,7 +160,7 @@ On RHEL the service is called ``httpd``:
 
 .. note::
     For local development without certificates, remove the ``*:443`` virtual host
-    and move its ``DocumentRoot``, ``StrictHostCheck`` and ``<Directory>`` block into
+    and move its ``DocumentRoot``, ``StrictHostCheck``, ``SetEnv`` and ``<Directory>`` block into
     the ``*:80`` virtual host instead of the ``Redirect``.
 
 .. note::
@@ -168,6 +171,22 @@ On RHEL the service is called ``httpd``:
 .. note::
     It is a good practice to create a virtual host for each of your Sulu projects.
     They are separated by domain and you'll got full control on what you expose.
+
+Trusted Hosts
+-------------
+
+``TRUSTED_HOSTS`` tells Symfony which hosts your application accepts, requests for any
+other host are answered with ``400 Bad Request``. The password reset of the Sulu
+administration is only available when it is configured.
+
+The value is exactly one regular expression, not a comma-separated list. It has to match
+every domain of your webspaces and of the administration. Combine multiple domains with ``|``:
+
+.. code-block:: apache
+
+    SetEnv TRUSTED_HOSTS "^(example\.org|www\.example\.org)$"
+
+A value set in the virtual host takes precedence over the one in your ``.env`` files.
 
 MAMP Pro
 --------
