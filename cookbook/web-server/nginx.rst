@@ -66,31 +66,12 @@ On systems without ``sites-available`` (e.g. RHEL) use ``/etc/nginx/conf.d/examp
           include fastcgi_params;
           fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
           fastcgi_param DOCUMENT_ROOT $realpath_root;
-          # hosts Symfony accepts as one regular expression, see "Trusted Hosts" below
+          # regular expression of allowed hosts, use \z instead of $ as nginx reads $ as a variable
+          # see: https://symfony.com/doc/current/reference/configuration/framework.html#trusted-hosts
           fastcgi_param TRUSTED_HOSTS "^example\.org\z";
           internal;
       }
   }
-
-Trusted Hosts
--------------
-
-``TRUSTED_HOSTS`` tells Symfony which hosts your application accepts, requests for any
-other host are answered with ``400 Bad Request``. The password reset of the Sulu
-administration is only available when it is configured.
-
-The value is exactly one regular expression, not a comma-separated list. It has to match
-every domain of your webspaces and of the administration. Combine multiple domains with ``|``:
-
-.. code-block:: nginx
-
-    fastcgi_param TRUSTED_HOSTS "^(example\.org|www\.example\.org)\z";
-
-.. note::
-    Use ``\z`` instead of ``$`` for the end of the expression. Nginx reads ``$`` as the
-    start of a variable and fails with ``invalid variable name``.
-
-A value set in the virtual host takes precedence over the one in your ``.env`` files.
 
 Default Server
 --------------
