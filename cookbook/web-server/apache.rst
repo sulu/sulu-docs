@@ -65,6 +65,10 @@ Create the file ``/etc/apache2/sites-available/example.org.conf`` and enable it 
       # (protects e.g. password reset links from host header poisoning), requires Apache 2.4.49 or higher
       StrictHostCheck On
 
+      # regular expression of allowed hosts
+      # see: https://symfony.com/doc/current/reference/configuration/framework.html#trusted-hosts
+      SetEnv TRUSTED_HOSTS "^example\.org$"
+
       SSLEngine on
       # managed by Certbot
       SSLCertificateFile /etc/letsencrypt/live/example.org/fullchain.pem
@@ -157,7 +161,7 @@ On RHEL the service is called ``httpd``:
 
 .. note::
     For local development without certificates, remove the ``*:443`` virtual host
-    and move its ``DocumentRoot``, ``StrictHostCheck`` and ``<Directory>`` block into
+    and move its ``DocumentRoot``, ``StrictHostCheck``, ``SetEnv`` and ``<Directory>`` block into
     the ``*:80`` virtual host instead of the ``Redirect``.
 
 .. note::
