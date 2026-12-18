@@ -68,7 +68,7 @@ On systems without ``sites-available`` (e.g. RHEL) use ``/etc/nginx/conf.d/examp
           fastcgi_param DOCUMENT_ROOT $realpath_root;
           # regular expression of allowed hosts, use \z instead of $ as nginx reads $ as a variable
           # see: https://symfony.com/doc/current/reference/configuration/framework.html#trusted-hosts
-          fastcgi_param TRUSTED_HOSTS "^example\.org\z";
+          fastcgi_param SYMFONY_TRUSTED_HOSTS "^example\.org\z";
           internal;
       }
   }

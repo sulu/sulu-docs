@@ -67,7 +67,7 @@ Create the file ``/etc/apache2/sites-available/example.org.conf`` and enable it 
 
       # regular expression of allowed hosts
       # see: https://symfony.com/doc/current/reference/configuration/framework.html#trusted-hosts
-      SetEnv TRUSTED_HOSTS "^example\.org$"
+      SetEnv SYMFONY_TRUSTED_HOSTS "^example\.org$"
 
       SSLEngine on
       # managed by Certbot
