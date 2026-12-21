@@ -115,7 +115,6 @@ Create the file ``/etc/apache2/sites-available/example.org.conf`` and enable it 
               Header set Strict-Transport-Security "max-age=15552000; preload"
               Header set X-Content-Type-Options "nosniff"
               Header set X-Frame-Options "sameorigin"
-              Header set X-XSS-Protection "1; mode=block"
           </IfModule>
 
           <IfModule mod_deflate.c>

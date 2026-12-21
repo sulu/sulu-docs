@@ -42,7 +42,6 @@ On systems without ``sites-available`` (e.g. RHEL) use ``/etc/nginx/conf.d/examp
 	  # recommended security headers
       add_header X-Frame-Options sameorigin;
       add_header X-Content-Type-Options nosniff;
-      add_header X-XSS-Protection "1; mode=block";
 
       location / {
           # try to serve file directly, fallback to index.php
